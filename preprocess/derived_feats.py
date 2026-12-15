@@ -12,17 +12,21 @@ derived_feats = {
         ("temperature_2m",),
         lambda a:a*(9/5)+32,
         ],
+    "wspd10m":[ ## convert m/s to mph
+        ("wind_u_10m", "wind_v_10m"),
+        lambda a,b:(a**2+b**2)**(1/2) * 2.23694,
+        ],
     "wspd80m":[ ## convert m/s to mph
         ("wind_u_80m", "wind_v_80m"),
         lambda a,b:(a**2+b**2)**(1/2) * 2.23694,
         ],
-    "wspd":[ ## convert m/s to mph
+    "wdir10m":[
         ("wind_u_10m", "wind_v_10m"),
-        lambda a,b:(a**2+b**2)**(1/2) * 2.23694,
+        lambda a,b:np.rad2deg(np.arctan2(a,b)) % 360,
         ],
-    "wdir":[
-        ("wind_u_10m", "wind_v_10m"),
-        lambda a,b:np.rad2deg(np.arctan2(-1*a,-1*b)),
+    "wdir80m":[
+        ("wind_u_80m", "wind_v_80m"),
+        lambda a,b:np.rad2deg(np.arctan2(a,b)) % 360,
         ],
     "gust":[ ## convert m/s to mph
         ("wind_gust_surface",),

@@ -8,7 +8,7 @@ services:
       - "81"
     volumes:
       - ./api/app.py:/app/app.py:ro,Z
-      - ./data/store/rxburn.zarr:/app/rxburn.zarr:Z
+      - ./data/store/rxburn_new.zarr:/app/rxburn.zarr:Z
       #- ./data/preprocessed_polygons.json:/app/preprocessed_polygons.json:ro,Z
     environment:
       - USERNS_MODE=keep-id

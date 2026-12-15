@@ -1,4 +1,4 @@
-import init, { RasterStore } from "/wasm/wasm_raster.js";
+import init, { RasterStore } from "../wasm/wasm_raster.js";
 
 let wasm_ready = false;
 let store = null;

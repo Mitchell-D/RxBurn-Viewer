@@ -7,6 +7,7 @@ whenever a request is issued.
 """
 import json
 import zarr
+import math
 import os
 import numpy as np
 import redis.asyncio as redis
@@ -36,9 +37,11 @@ zgrp = zarr.open("rxburn.zarr", mode="r")
 
 rconf = {}
 itimes = {}
+m_valid = {}
 for rk in zgrp["regions"].keys():
     ra = dict(zgrp[f"/regions/{rk}"].attrs)
     rn = int(rk[1:])
+    m_valid[rn] = zgrp[f"/regions/{rk}/m_valid"][...]
     rconf[rn] = {
         "width":ra["geo_ref_out"]["width"],
         "height":ra["geo_ref_out"]["height"],
@@ -59,11 +62,32 @@ for rn in itimes.keys():
 
 vectors = zgrp.attrs["vectors"]
 
+## restructure the plot config as ordered lists
+plot_info = {}
+for pgk,pgv in zgrp.attrs["plots"].items():
+    plot_info[pgk] = {
+        "layout":pgv["layout"],
+        "legends":[
+            {"legend_key":lk, **lv}
+            for lk,lv in pgv["legends"].items()
+            ],
+        "elements":list(sorted(
+            [ {"element_key":lk, **lv} for lk,lv in pgv["elements"].items() ],
+            key=lambda v:pgv["order"].index(v["element_key"])
+            ))
+    }
+
+
 ## explicitly collect metadata relevant to IFS ensemble data.
 meta_gefs = {
     ## metadata
     "labels":{
-        **zgrp.attrs["gefs"]["labels"],
+        **{
+            lg:[
+                v for v in zgrp.attrs["gefs"]["labels"][lg]
+                if v not in zgrp.attrs["gefs"]["hidden_labels"][lg]
+                ] for lg in zgrp.attrs["gefs"]["labels"].keys()
+            },
         "regions":list(sorted(rconf.keys())),
         "itimes":itimes,
         },
@@ -341,15 +365,58 @@ async def gefs_raster(request:Request, background:BackgroundTasks,
 
     return r
 
+def descale(x, fkey):
+    """
+    Temporary method to de-normalize pixel data
+    """
+    mval = meta_gefs["mask_val"]
+    nres = meta_gefs["norm_res"]
+    nbnds = meta_gefs["norm_bounds"][fkey]["default"]
+    m_invalid = (x == mval)
+    x = x.astype(np.float64)
+    x[m_invalid] = np.nan
+    x /= nres - 1
+    x = x * (nbnds[1] - nbnds[0]) + nbnds[0]
+    return x
+
+@app.get("/gefs/wind_vecs/{region}/{itime}")
+def req_wind_vecs(region:str, itime:str):
+    """
+    returns highest-density wind vector direction as an integer bin wrt
+    """
+    if not region.isnumeric():
+        raise HTTPException(status_code=400, detail="region must be an int")
+    region = int(region)
+    if not region in meta_gefs["labels"]["regions"]:
+        raise HTTPException(status_code=400, detail=f"Invalid region:{region}")
+    if not itime in meta_gefs["labels"]["itimes"][region]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid init time:{itime}"
+            )
+    wlocs = zgrp[f"/regions/r{region}/wind_points"][:,2:]
+    out = {
+        "locs":wlocs.tolist(),
+        "vecs":{},
+        }
+    for wvk in meta_gefs["labels"]["wind_vecs"]:
+        x = zgrp[f"/regions/r{region}/runs/{itime}/wind_vecs/{wvk}"][...]
+        out["vecs"][wvk] = np.argmax(x, axis=0).tolist()
+    out["nbins"] = x.shape[0]
+    return out
+
 @app.get("/gefs/pixel/{region}/{feat}/{itime}/{pxy}/{pxx}")
 def req_pixel(region:str, feat:str, itime:str, pxy:str, pxx:str):
     """ """
-    print(f"requested {region} {feat} {itime} {pxy} {pxx}")
+    #print(f"requested {region} {feat} {itime} {pxy} {pxx}")
+    if not region.isnumeric():
+        raise HTTPException(status_code=400, detail="region must be an int")
+    region = int(region)
     if not region in meta_gefs["labels"]["regions"]:
         raise HTTPException(status_code=400, detail=f"Invalid region:{region}")
     if not feat in meta_gefs["labels"]["feats"]:
         raise HTTPException(status_code=400, detail=f"Invalid feat:{feat}")
-    if not int(itime) in meta_gefs["labels"]["itimes"][region]:
+    if not itime in meta_gefs["labels"]["itimes"][region]:
         raise HTTPException(
             status_code=400,
             detail=f"Invalid init time:{itime}"
@@ -368,8 +435,38 @@ def req_pixel(region:str, feat:str, itime:str, pxy:str, pxx:str):
         return []
     if m_valid[region][pxy,pxx] == False:
         return []
-    x = zgrp[f"/regions/{region}/runs/{itime}/temporal"][fix,:,:,pxy, pxx]
-    return x.tolist()
+    x = zgrp[f"/regions/r{region}/runs/{itime}/temporal"][fix,:,:,pxy, pxx]
+    x = descale(x, feat)
+
+    tmpout = {
+        "min":np.amin(x, axis=0),
+        "max":np.amax(x, axis=0),
+        "mean":np.average(x, axis=0),
+        "stddev":np.std(x, axis=0),
+        "stddev":np.std(x, axis=0),
+        }
+    tmp_p10,tmp_p25,tmp_p50,tmp_p75,tmp_p90 = np.split(
+        np.percentile(x, [10, 25, 50, 75, 90], method="linear", axis=0),
+        5,
+        axis=0,
+        )
+    tmpout.update({
+        "p10":tmp_p10,
+        "p25":tmp_p25,
+        "p50":tmp_p50,
+        "p75":tmp_p75,
+        "p90":tmp_p90,
+        "max-min":tmpout["max"] - tmpout["min"],
+        "p90-10":tmp_p90 - tmp_p10,
+        "p75-25":tmp_p75 - tmp_p25,
+        })
+    out = {}
+    for mk in meta_gefs["labels"]["metrics"]:
+        out[mk] = [
+            None if math.isnan(v) else v
+            for v in np.squeeze(tmpout[mk]).tolist()
+            ]
+    return out
 
 @app.get("/vector/{vgroup}/{region}")
 def vector(vgroup:str, region:str):
@@ -418,3 +515,7 @@ def req_region_map_borders():
             "Content-Length":str(rm_borders.nbytes),
             }
         )
+
+@app.get("/plots")
+def req_plots():
+    return plot_info

@@ -7,8 +7,8 @@ imported by the backend api.
 cfg_gefs = {
     "labels":{
         "feats":[
-            "temp", "rh", "gust", "pamt", "wspd",
-            "wspd80m", "vpd", "cloudc",
+            "temp", "rh", "gust", "pamt", "wspd10m",
+            "wspd80m", "vpd", "cloudc", "wdir10m", "wdir80m",
             ],
         "metrics":[ ## order enforced by acquire_gefs_forecast!!!
             "min", "max", "mean", "stddev",
@@ -22,6 +22,15 @@ cfg_gefs = {
             "p75-25",
             ],
         "vgroups":["states", "forests", "places", "roads", "rivers"],
+        "wind_vecs":["wdir10m", "wdir80m"],
+        },
+    ## labels that may be extracted, but are not presented to the frontend
+    "hidden_labels":{
+        "feats":["wdir10m", "wdir80m"],
+        "metrics":[],
+        "spread_metrics":[],
+        "vgroups":[],
+        "wind_vecs":[],
         },
     "norm_bounds":{
         "temp":{
@@ -69,7 +78,7 @@ cfg_gefs = {
             "p90-10":(0, 100),
             "p75-25":(0, 100),
             },
-        "wspd":{
+        "wspd10m":{
             "default":(0, 115),
             "min":(0, 115),
             "max":(0, 115),
@@ -144,6 +153,36 @@ cfg_gefs = {
             "p90-10":(0, 150),
             "p75-25":(0, 150),
             },
+        "wdir10m":{
+            "default":(0,360),
+            "min":(0,360),
+            "max":(0,360),
+            "mean":(0,360),
+            "stddev":(0,360),
+            "p10":(0,360),
+            "p25":(0,360),
+            "p50":(0,360),
+            "p75":(0,360),
+            "p90":(0,360),
+            "max-min":(0,360),
+            "p90-10":(0,360),
+            "p75-25":(0,360),
+            },
+        "wdir80m":{
+            "default":(0,360),
+            "min":(0,360),
+            "max":(0,360),
+            "mean":(0,360),
+            "stddev":(0,360),
+            "p10":(0,360),
+            "p25":(0,360),
+            "p50":(0,360),
+            "p75":(0,360),
+            "p90":(0,360),
+            "max-min":(0,360),
+            "p90-10":(0,360),
+            "p75-25":(0,360),
+            },
         },
     "norm_res":8192,
     "mask_val":16384,
@@ -152,19 +191,32 @@ cfg_gefs = {
     ## normalization ruldefault_bounds_cmapes
     "cmap_default_name":{
         "temp":{
-            "default":"coolwarm",
-            "min":"coolwarm",
-            "max":"coolwarm",
-            "mean":"coolwarm",
-            "stddev":"coolwarm",
-            "p10":"coolwarm",
-            "p25":"coolwarm",
-            "p50":"coolwarm",
-            "p75":"coolwarm",
-            "p90":"coolwarm",
-            "max-min":"coolwarm",
-            "p90-10":"coolwarm",
-            "p75-25":"coolwarm",
+            #"default":"coolwarm",
+            "default":"turbo",
+            #"min":"coolwarm",
+            "min":"turbo",
+            #"max":"coolwarm",
+            "max":"turbo",
+            #"mean":"coolwarm",
+            "mean":"turbo",
+            #"stddev":"coolwarm",
+            "stddev":"turbo",
+            #"p10":"coolwarm",
+            "p10":"turbo",
+            #"p25":"coolwarm",
+            "p25":"turbo",
+            #"p50":"coolwarm",
+            "p50":"turbo",
+            #"p75":"coolwarm",
+            "p75":"turbo",
+            #"p90":"coolwarm",
+            "p90":"turbo",
+            #"max-min":"coolwarm",
+            "max-min":"turbo",
+            #"p90-10":"coolwarm",
+            "p90-10":"turbo",
+            #"p75-25":"coolwarm",
+            "p75-25":"turbo",
             },
         "rh":{
             "default":"gist_earth_r",
@@ -181,7 +233,7 @@ cfg_gefs = {
             "p90-10":"gist_earth_r",
             "p75-25":"gist_earth_r",
             },
-        "wspd":{
+        "wspd10m":{
             "default":"RdGy_r",
             "min":"RdGy_r",
             "max":"RdGy_r",
@@ -318,7 +370,7 @@ cfg_gefs = {
             "p90-10":(0, 100),
             "p75-25":(0, 100),
             },
-        "wspd":{
+        "wspd10m":{
             "default":(0, 30),
             "min":(0, 30),
             "max":(0, 30),
@@ -349,19 +401,19 @@ cfg_gefs = {
             "p75-25":(0, 60),
             },
         "pamt":{
-            "default":(0, 25),
-            "min":(0, 25),
-            "max":(0, 50),
-            "mean":(0, 25),
-            "stddev":(0, 25),
-            "p10":(0, 25),
-            "p25":(0, 25),
-            "p50":(0, 25),
-            "p75":(0, 25),
-            "p90":(0, 25),
-            "max-min":(0, 50),
-            "p90-10":(0, 50),
-            "p75-25":(0, 50),
+            "default":(0, 2),
+            "min":(0, 2),
+            "max":(0, 2),
+            "mean":(0, 2),
+            "stddev":(0, .75),
+            "p10":(0, 2),
+            "p25":(0, 2),
+            "p50":(0, 2),
+            "p75":(0, 2),
+            "p90":(0, 2),
+            "max-min":(0, 2),
+            "p90-10":(0, 2),
+            "p75-25":(0, 2),
             },
         "gust":{
             "default":(0, 40),
@@ -416,8 +468,10 @@ cfg_gefs = {
         "feats":{
             "temp":"Temperature (2m)",
             "rh":"Relative Humidity (2m)",
-            "wspd":"Wind Speed (10m)",
+            "wspd10m":"Wind Speed (10m)",
             "wspd80m":"Wind Speed (80m)",
+            "wdir10m":"Wind Direction (10m)",
+            "wdir80m":"Wind Direction (80m)",
             "gust":"Wind Gust (10m)",
             "pamt":"Precipitation (3hr)",
             "vpd":"Vapor Pressure Deficit (2m)",
@@ -440,8 +494,10 @@ cfg_gefs = {
             "rh":"Percent",
             #"wspd":"Meters per Second",
             #"wspd80m":"Meters per Second",
-            "wspd":"Miles per Hour",
+            "wspd10m":"Miles per Hour",
             "wspd80m":"Miles per Hour",
+            "wdir10m":"Degrees",
+            "wdir80m":"Degrees",
             "gust":"Miles per Hour",
             #"pamt":"Millimeters Over 3 Hours",
             "pamt":"Inches Over 3 Hours",
@@ -468,8 +524,10 @@ cfg_gefs = {
         "feats":{
             "temp":"T (2m)",
             "rh":"RH (2m)",
-            "wspd":"WSPD (10m)",
+            "wspd10m":"WSPD (10m)",
             "wspd80m":"WSPD (80m)",
+            "wdir10m":"WDIR (10m)",
+            "wdir80m":"WDIR (80m)",
             "gust":"Gust (10m)",
             "pamt":"Precip (3hr)",
             "vpd":"VPD (2m)",
@@ -493,8 +551,10 @@ cfg_gefs = {
             "cloudc":"%",
             #"wspd":"m/s",
             #"gust":"m/s",
-            "wspd":"mph",
+            "wspd10m":"mph",
             "wspd80m":"mph",
+            "wdir10m":"deg",
+            "wdir80m":"deg",
             "gust":"mph",
             #"pamt":"mm",
             "pamt":"in",
@@ -504,7 +564,7 @@ cfg_gefs = {
 
     "vector_toggle_state":{
         "states":True,
-        "forests":True,
+        "forests":False,
         "roads":False,
         "places":False,
         "rivers":False,
@@ -538,13 +598,13 @@ cfg_gefs_backend = {
     ## data points (linear, lower, higher, midpoint, or nearest)
     "pctl_interp_method":"linear",
     ## temporal array: (feat, ensemble, time, lat, lon)
-    "temporal_chunks":(1,31,80,5,5), ## about 124 KB
+    "temporal_chunks":(1,31,80,10,10), ## about 124 KB
     "temporal_shards":(
         len(cfg_gefs["labels"]["feats"]),
         31, 80, 500, 500
         ),
     ## spatial array: (feat, metric, time, lat, lon)
-    "spatial_chunks":(1,1,80,50,50), ## about 400 KB
+    "spatial_chunks":(1,1,80,250,250), ## about 400 KB
     "spatial_shards":(
         len(cfg_gefs["labels"]["feats"]),
         len(cfg_gefs["labels"]["metrics"]),
@@ -567,6 +627,7 @@ cfg_gefs_backend = {
 ## colormaps with which to generate lookup tables via matplotilb.
 cfg_cmap = {
     "options":[
+        "turbo",
         "viridis",
         "viridis_r",
         #"gnuplot",
@@ -623,3 +684,110 @@ custom_cmaps = {
             ],
         },
     }
+
+plot_config = {
+    "stats":{
+        "order":[
+            #"whisker-min", "whisker-max",
+            #"whisker-p10", "whisker-p90",
+            #"box-p25-p75",
+            #"surround-stddev", "line-mean",
+            "field-p90-10", "field-p75-25", "field-max-min",
+            "surround-stddev",
+            "line-median", "line-mean",
+            ],
+        "layout":{
+            "margin":{"top":5,"right":5,"bottom":120,"left":48},
+            #"margin":{"top":5,"right":5,"bottom":32,"left":48},
+            "y_label":"",
+            #"y_range":(-0.0, 0.5), ## default if set_y_bounds not called
+            "x_padding":12,
+            #"y_padding":0,
+            },
+        "legends":{
+            "cur":{
+                "title":"Current Ensemble Statistic",
+                "x_offset":-40,
+                "y_offset":-70,
+                "item_height":16,
+                "item_width":150,
+                "num_columns":3,
+                },
+            },
+        "elements":{
+            "line-mean":{
+                "name":"Average",
+                "plot_type":"line",
+                "legend":"cur",
+
+                "width":2,
+                "color":"#ff6161",
+                "show":True,
+
+                "data":"mean",
+                },
+            "line-median":{
+                "name":"Median",
+                "plot_type":"line",
+                "legend":"cur",
+
+                "width":2,
+                "color":"#618bff",
+                "show":False,
+
+                "data":"p50",
+                },
+            "field-max-min":{
+                "name":"Min/Max",
+                "plot_type":"field",
+                "legend":"cur",
+
+                "width":2,
+                "color":"#d4cbcb",
+                "area_opacity":.0,
+                "opacity":.1,
+                "show":True,
+
+                "data":{"lower":"min", "upper":"max"},
+                },
+            "field-p75-25":{
+                "name":"25-75th pctl",
+                "plot_type":"field",
+                "legend":"cur",
+
+                "width":1,
+                "color":"#05a839",
+                "area_opacity":.25,
+                "opacity":.6,
+                "show":True,
+
+                "data":{"lower":"p25", "upper":"p75"},
+                },
+            "field-p90-10":{
+                "name":"10-90th pctl",
+                "plot_type":"field",
+                "legend":"cur",
+
+                "width":1,
+                "color":"#f5b073",
+                "area_opacity":.25,
+                "opacity":.4,
+                "show":True,
+
+                "data":{"lower":"p10", "upper":"p90"},
+                },
+            "surround-stddev":{
+                "name":"Standard Dev",
+                "plot_type":"surround",
+                "legend":"cur",
+                "width":1,
+                "color":"#b273e6",
+                "opacity":.7,
+                "area_opacity":.5,
+                "show":False,
+                "data":{"center":"mean", "spread":"stddev"},
+                },
+            },
+        },
+    }
+

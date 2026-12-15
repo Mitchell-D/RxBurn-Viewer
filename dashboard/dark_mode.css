@@ -67,6 +67,10 @@ p {
     background:var(--border-color);
 }
 
+text {
+    stroke:#cfbfbc;
+}
+
 svg text {
     color:var(--text-color);
 }
@@ -75,11 +79,9 @@ svg line {
     color:var(--text-color);
 }
 
-/*
 svg path {
     color:var(--text-color);
 }
-*/
 
 .buffer-slider-fill {
     background:var(--border-color);

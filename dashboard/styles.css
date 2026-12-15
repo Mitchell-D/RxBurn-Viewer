@@ -85,9 +85,9 @@ body {
 
 .slider-track {
     position: relative;
-    height: 3px;
+    height: 12px;
     background: #e8e8e8;
-    border-radius: 2px;
+    border-radius: 6px;
     /*margin: 3rem 0 2rem;*/
 
     width:80%;
@@ -283,4 +283,24 @@ body {
 
 #region_map_canvas_container canvas {
     width:100%;
+}
+
+#fig_stats_container {
+    width:100%
+}
+
+#fig_stats_container svg {
+    height:320px;
+}
+#fig_stats_label_container {
+    display:flex;
+    gap:20px;
+    justify-content:space-between;
+    align-items:flex-end;
+}
+#fig_stats_label_container p {
+    margin-bottom:0px;
+    margin-top:1em;
+    padding-left:1em;
+    padding-right:1em;
 }

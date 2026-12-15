@@ -54,6 +54,11 @@ export const map_anchors = [
         layout: { visibility: "none" },
     },
     {
+        id: "windvec-anchor",
+        type: "background",
+        layout: { visibility: "none" },
+    },
+    {
         id: "pixel-highlight-anchor",
         type: "background",
         layout: { visibility: "none" },
@@ -71,6 +76,7 @@ export const vector_anchors = {
     forests:"forests-anchor",
     roads:"roads-anchor",
     places:"places-anchor",
+    windvec:"windvec-anchor",
 };
 
 export const highlight_anchors = {
@@ -174,6 +180,36 @@ export const vector_styles = {
                 "line-opacity":.8,
                 "line-width":2,
             },
+        },
+    ],
+    windvec10m:[
+        {
+            name:"vec",
+            type:"symbol",
+            layout:{
+                "icon-image":"img_windvec_10m",
+                "icon-rotate":["get", "dir"],
+                "icon-allow-overlap":false,
+                "icon-size":.5,
+                "icon-rotation-alignment":"map",
+                "icon-anchor":"center",
+            },
+            paint:{},
+        },
+    ],
+    windvec80m:[
+        {
+            name:"vec",
+            type:"symbol",
+            layout:{
+                "icon-image":"img_windvec_80m",
+                "icon-rotate":["get", "dir"],
+                "icon-rotation-alignment":"map",
+                "icon-allow-overlap":false,
+                "icon-size":.5,
+                "icon-anchor":"center",
+            },
+            paint:{},
         },
     ],
     places:[

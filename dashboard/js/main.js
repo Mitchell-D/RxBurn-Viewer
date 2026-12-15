@@ -7,6 +7,7 @@ import { DualRangeSlider } from "./DualRangeSlider.js";
 import { KeyedTable } from "./KeyedTable.js";
 import { GEFSRasterBuffer } from "./GEFSRasterBuffer.js";
 import { BufferSlider } from "./BufferSlider.js";
+import { TimeSeries } from "./TimeSeries.js";
 //import { vector_anchors, vector_styles, map_anchors } from "./map_styles.js";
 import {
     vector_anchors, vector_styles, map_anchors,
@@ -49,6 +50,7 @@ const state = {
         buffer_slider_container:"main_container_buffer_slider",
         vector_toggle_container:"main_container_vector_toggle",
         region_map_canvas_container:"region_map_canvas_container",
+        fig_stats_container:"fig_stats_container",
         fig_stats_label_variable:"fig_stats_label_variable",
         fig_stats_label_location:"fig_stats_label_location",
 
@@ -70,7 +72,8 @@ const state = {
         metric:"mean",
         itime:null,
         vtime:null,
-        vix:null,
+        //vix:null,
+        vix:0,
         cmin:null, // minimum value bound for color map
         cmax:null, // minimum value bound for color map
         vmin:null, // minimum value bound for threshold
@@ -89,17 +92,21 @@ const state = {
         mask:null,
     },
     urls:{
-        raster:"/api/gefs/raster",
-        menu:"/api/gefs/menu",
-        cmaps:"/api/cmaps",
-        vtimes:"/api/gefs/vtimes",
-        vectors:"/api/vector",
+        raster:"api/gefs/raster",
+        menu:"api/gefs/menu",
+        cmaps:"api/cmaps",
+        vtimes:"api/gefs/vtimes",
+        vectors:"api/vector",
+        wind_vecs:"api/gefs/wind_vecs",
         dark_mode:"dark_mode.css",
         light_mode:"light_mode.css",
         map_glyphs:"https://fonts.openmaptiles.org/{fontstack}/{range}.pbf",
-        region_map_raster:"/api/regionmap/raster",
-        region_map_borders:"/api/regionmap/borders",
-        pixel:"/api/gefs/pixel"
+        region_map_raster:"api/regionmap/raster",
+        region_map_borders:"api/regionmap/borders",
+        pixel:"api/gefs/pixel",
+        plots:"api/plots",
+        wind_vec_img_10m:"images/wind_vec_10m.png",
+        wind_vec_img_80m:"images/wind_vec_80m.png",
     },
     labels:{
         regions:null,
@@ -145,6 +152,10 @@ const state = {
     vector_toggle_state:null,
     vectors:null,
 
+    wind_vecs:{},
+    wind_vecs_queue:[],
+    max_wind_vecs:6, // maximum number of entries allowed (to preserve memory)
+
     // degree bounds around selected domain within which to allow panning
     map_bounds_buffer:[6, 6],
 
@@ -175,6 +186,7 @@ const state = {
         mask_val:null,
         highlight_color:[222,141,111,255],
     },
+    cur_stats_data:null,
 }
 
 // make a promise for when the DOM is loaded
@@ -199,6 +211,7 @@ let MENU_TTABLE = null; // threshold table
 let RASTER_BUFFER = null;
 let BUFFER_SLIDER = null;
 let MAP_REGION = null; // region map form
+let PLOT_STATS = null;
 
 function fmt_date_string(dstr) {
     const s = `${dstr.slice(0,4)}-${dstr.slice(4,6)}-${dstr.slice(6,8)}`;
@@ -213,7 +226,8 @@ function update_main_labels() {
     const tmd = document.getElementById(state.dom.text_main_date);
 
     tmf.textContent = state.long_labels.feats[state.sel.feat]
-        + " " + state.short_labels.metrics[state.sel.metric];
+        + " " + state.short_labels.metrics[state.sel.metric]
+        + ` (${state.short_labels.units[state.sel.feat]})`;
     if (state.sel.vtime !== null) {
         tmd.textContent = fmt_date_string(state.sel.vtime);
     }
@@ -335,6 +349,19 @@ const vtimes_loaded = fetch(state.urls.vtimes)
         BUFFER_SLIDER.update(state.vtimes[state.sel.region][state.sel.itime]);
     });
 
+const plots_loaded = fetch(state.urls.plots)
+    .then(r => r.json())
+    .then(r => {
+        PLOT_STATS = new TimeSeries({
+            container_id:state.dom.fig_stats_container,
+            layout:r["stats"]["layout"],
+            legends:r["stats"]["legends"],
+            elements:r["stats"]["elements"],
+            time_template:"%Y%m%d%H",
+        });
+        console.log("initialized time series");
+    });
+
 // initialize the map
 const map_started = Promise.all([dom_ready, meta_loaded])
     .then(() => {
@@ -358,7 +385,157 @@ const map_started = Promise.all([dom_ready, meta_loaded])
             raster_width:state.regions[state.sel.region]["width"],
             raster_height:state.regions[state.sel.region]["height"],
         });
+        Promise.all([
+            MAP.register_image({
+                name:"img_windvec_10m",
+                image_url:state.urls.wind_vec_img_10m,
+            }),
+            MAP.register_image({
+                name:"img_windvec_80m",
+                image_url:state.urls.wind_vec_img_80m,
+            }),
+        ]).then(() => {
+            update_wind_vecs();
+        });
     });
+
+let windvec_sources_ready = null;
+function ensure_windvec_sources() {
+    if (!windvec_sources_ready) {
+        const empty_fc = {type:"FeatureCollection", features:[]};
+        windvec_sources_ready = Promise.all([
+            MAP.add_geojson({
+                name:"windvec10m",
+                data:empty_fc,
+                layers:vector_styles["windvec10m"],
+                anchor:vector_anchors["windvec"],
+            }),
+            MAP.add_geojson({
+                name:"windvec80m",
+                data:empty_fc,
+                layers:vector_styles["windvec80m"],
+                anchor:vector_anchors["windvec"],
+            }),
+        ]).catch((err) => {
+            windvec_sources_ready = null;
+            throw err;
+        });
+    }
+    return windvec_sources_ready
+}
+
+function format_windvec_timesteps(raw_json) {
+    const nbins = raw_json["nbins"];
+    const locs = raw_json["locs"];
+    const wv = {"windvec10m":[], "windvec80m":[]};
+    for (let tix = 0 ; tix < raw_json["vecs"]["wdir10m"].length ; tix++) {
+        wv["windvec10m"].push({
+            type:"FeatureCollection",
+            features:locs.map((pt,lix) => ({
+                type:"Feature",
+                geometry:{
+                    type:"Point",
+                    coordinates:[pt[1], pt[0]],
+                },
+                properties:{
+                    UID:`wv10m_${lix}_${tix}`,
+                    id:`wv10m_${lix}_${tix}`,
+                    dir:raw_json["vecs"]["wdir10m"][tix][lix] * nbins,
+                },
+            })),
+        });
+        wv["windvec80m"].push({
+            type:"FeatureCollection",
+            features:locs.map((pt,lix) => ({
+                type:"Feature",
+                geometry:{
+                    type:"Point",
+                    coordinates:[pt[1], pt[0]],
+                },
+                properties:{
+                    UID:`wv80m_${lix}_${tix}`,
+                    id:`wv80m_${lix}_${tix}`,
+                    dir:raw_json["vecs"]["wdir80m"][tix][lix] * nbins,
+                },
+            })),
+        });
+    }
+    return wv;
+}
+
+async function update_wind_vecs() {
+    const k = `/${state.sel.region}/${state.sel.itime}`;
+
+    if (state.wind_vecs[k]) {
+        // promote the current request in the queue if it already exists
+        const rix = state.wind_vecs_queue.indexOf(k);
+        state.wind_vecs_queue.push(state.wind_vecs_queue.splice(rix, 1)[0]);
+    } else {
+        // if this request overflows the queue, remove the least recently used
+        if (state.wind_vecs_queue.length >= state.max_wind_vecs) {
+            const rm_k = state.wind_vecs_queue.shift();
+            delete state.wind_vecs[rm_k];
+        }
+
+        // add the new wind vector configuration to the queue
+        state.wind_vecs_queue.push(k);
+
+        // make sure the sources exist, request the data, and format it.
+        const u = state.urls.wind_vecs + k;
+        state.wind_vecs[k] = (async () => {
+            const [res] = await Promise.all([
+                fetch(u),
+                ensure_windvec_sources(),
+            ]);
+
+            if (!res.ok) {
+                throw new Error(`Failed to fetch wind vecs: ${res.status}`);
+            }
+            const raw_json = await res.json();
+            return format_windvec_timesteps(raw_json);
+        })().catch((err) => {
+            // remove failed requests to enable re-try
+            delete state.wind_vecs[k];
+            const ix_bad = state.wind_vecs_queue.indexOf(k);
+            if (ix_bad !== -1) state.wind_vecs_queue.splice(ix_bad, 1);
+            throw err;
+        });
+    }
+
+    const wv = await state.wind_vecs[k];
+
+    // bail if user changed selection while asynchronous
+    if (`/${state.sel.region}/${state.sel.itime}` !== k) return;
+
+    // update the geojsons with the currently-selected timestep's data.
+    await Promise.all([
+        MAP.update_geojson({
+            name:"windvec10m",
+            data:wv["windvec10m"][state.sel.vix],
+        }),
+        MAP.update_geojson({
+            name:"windvec80m",
+            data:wv["windvec80m"][state.sel.vix],
+        }),
+    ]);
+    console.log(state.sel.vix, wv["windvec10m"][state.sel.vix]);
+}
+
+async function set_current_winds() {
+    const k = `/${state.sel.region}/${state.sel.itime}`
+    const wv = await state.wind_vecs[k];
+    if (`/${state.sel.region}/${state.sel.itime}` !== k) return;
+    await Promise.all([
+        MAP.update_geojson({
+            name:"windvec10m",
+            data:wv["windvec10m"][state.sel.vix],
+        }),
+        MAP.update_geojson({
+            name:"windvec80m",
+            data:wv["windvec80m"][state.sel.vix],
+        }),
+    ]);
+}
 
 // load the GEFS menu
 const menu_forms_initialized = Promise.all([dom_ready, meta_loaded])
@@ -454,6 +631,9 @@ const menu_forms_initialized = Promise.all([dom_ready, meta_loaded])
                 });
             }
             state.sel.region = new_region;
+
+            //update_wind_vecs();
+
             if (MAP !== null) {
                 const tbc = document.getElementById(
                     state.dom.vector_toggle_container);
@@ -487,6 +667,7 @@ const menu_forms_initialized = Promise.all([dom_ready, meta_loaded])
         });
         MENU_ITIME.subscribe((new_itime) => {
             state.sel.itime = new_itime;
+            update_wind_vecs();
             console.log("new itime", new_itime);
         });
     });
@@ -654,7 +835,6 @@ const map_regions_bound = Promise.all([map_started, menu_forms_initialized])
 const vector_toggles_active = map_regions_bound
     .then(() => {
         const tbc = document.getElementById(state.dom.vector_toggle_container);
-        console.log(tbc);
         for (const v of state.labels.vgroups) {
             const tb = document.getElementById(state.dom.tpl_toggle_button)
                 .content.querySelector(".toggle-button").cloneNode(true);
@@ -698,9 +878,7 @@ const map_click_active = Promise.all([map_regions_bound, sliders_initialized])
         // pgroup change and click scope logic here if added
 
         // set plot on map click
-        console.log("subscribing map");
         MAP.subscribe(click => {
-            console.log("map click", click);
             let u = `/${state.sel.region}/${state.sel.feat}/`+state.sel.itime;
             let p = null;
             const lv = document.getElementById(
@@ -731,6 +909,19 @@ const map_click_active = Promise.all([map_regions_bound, sliders_initialized])
                 }
                 */
             }
+
+            Promise.all([p, plots_loaded]).then(r => {
+                state.cur_stats_data = r[0];
+                if (r[0].length == 0) {
+                    return;
+                }
+                PLOT_STATS.set_new_buffer({
+                    dates:state.vtimes[state.sel.region][state.sel.itime],
+                    data:state.cur_stats_data,
+                });
+            });
+
+
         });
     })
 
@@ -747,6 +938,10 @@ const vectors_requestable = Promise.all([map_started, meta_loaded])
     });
 */
 
+const wind_vecs_ready = Promise.all([map_started, meta_loaded])
+    .then(() => {
+    });
+
 function update_active_array() {
     // de-activate BUFFER_SLIDER as long as array or mask requests are
     // ongoing so that its subscriptions are only notified when the required
@@ -754,6 +949,9 @@ function update_active_array() {
     if (BUFFER_SLIDER !== null) {
         BUFFER_SLIDER.set_active(false);
         BUFFER_SLIDER.update(state.vtimes[state.sel.region][state.sel.itime]);
+    }
+    if (MAP !== null) {
+        MAP.reclick();
     }
     const {array, masks} = RASTER_BUFFER.update_array({
         array_request:{
@@ -848,6 +1046,8 @@ const render_ready = Promise.all([
             const rgb = new_active_rgb();
             update_main_labels();
             MAP.render(await rgb);
+            set_current_winds();
+            PLOT_STATS.set_active_index(state.sel.vix);
         });
         // relies on state being updated by previous subscription
         MENU_CSLIDER.subscribe(async v => {

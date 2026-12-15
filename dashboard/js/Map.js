@@ -38,7 +38,7 @@ export class Map {
                         "basemap":{
                             type:"raster",
                             tiles: [
-                                "/basemap/natural_earth_2_shaded_relief.raster"
+                                "basemap/natural_earth_2_shaded_relief.raster"
                                 + "/{z}/{x}/{y}",
                             ],
                             minzoom:2,
@@ -75,7 +75,6 @@ export class Map {
                     coords:e.lngLat,
                     point:e.point,
                 };
-                console.log(e, this.click_scope);
                 if (this.click_scope!==null) {
                     this.handle_click(e?.reclick ?? false);
                 }
@@ -163,6 +162,11 @@ export class Map {
         return this.#ready;
     }
 
+    /**
+    Update the map bounds and canvas size to match the new region, and
+    fire a synthetic click at the region's center to trigger downstream
+    callbacks like time series requests.
+    */
     async set_region({
         bbox,
         bounds_buffer,
@@ -253,6 +257,9 @@ export class Map {
         });
     }
 
+    /**
+    fire a click at the previous location again
+    */
     reclick() {
         this.#map.fire("click", {
             lngLat:this.last_click.coords,
@@ -262,6 +269,31 @@ export class Map {
         });
     }
 
+    async register_image({
+        name,
+        image_url,
+    }) {
+        await this.#ready;
+        return new Promise((resolve, reject) => {
+            this.#map.loadImage(image_url, (error, image) => {
+                if (error) return reject(error);
+                this.#map.addImage(name, image, {pixelRatio:1, sdf:false});
+                resolve()
+            });
+        });
+        //const img = await this.#map.loadImage(image_url);
+        //this.#map.addImage(name, img.data, {pixelRatio:1, sdf:false});
+    }
+
+    sources() {
+        return Object.keys(this.#map.getStyle().sources);
+    }
+
+    /**
+    Validate and add a geojson source, along with display layers, and optional
+    highlight layers that indicate click interaction. Register the click scope
+    to indicate when the source can be interacted with.
+    */
     async add_geojson({
         name,
         data,
@@ -370,6 +402,62 @@ export class Map {
         }
     }
 
+    async update_geojson({
+        name,
+        data,
+    }) {
+        await this.#ready;
+
+        const src = this.#map.getSource(name);
+        if (!src) {
+            throw new Error(`GeoJSON source '${name}' does not exist`);
+        }
+
+        const is_clickable = name in this.source_scopes;
+        if (
+            is_clickable &&
+            data?.features?.length > 0 &&
+            !data.features.every(f => f?.properties && "UID" in f.properties)
+        ) {
+            throw new Error(`'UID' required for clickable layers in: ${name}`);
+        }
+
+        // Update the GeoJSON data in-place (no layer teardown or flicker)
+        src.setData(data);
+
+        // Keep active_feature synchronized if a feature from this source is
+        // currently selected
+        if (
+            this.active_feature?.type === "vector" &&
+            this.active_feature.source === name
+        ) {
+            const updated = data?.features?.find(
+                f => f?.properties?.UID === this.active_feature.UID
+            );
+
+            if (updated) {
+                // Refresh stored properties and notify subscribers
+                // of the updated state
+                this.active_feature.props = updated.properties;
+                this._notify_subscribers(this.active_feature);
+            } else {
+                // The previously selected feature no longer exists in
+                // the new dataset; clear highlights
+                this.source_scopes[name].hlayers.forEach(l => {
+                    this.#map.setFilter(l, ["==", ["get", "UID"], null]);
+                });
+                this.active_feature = null;
+            }
+        }
+    }
+
+    /**
+    Process the most recent map click based on the click scope. If the click
+    scope is pixel, convert to raster pixel indices and update the pixel-marker
+    point location, returning the coordinates and indices. If the scope is a
+    vector layer, query rendered features that are in the scope, toggle any
+    highlight layers, and notify subscribers with the selected feature.
+    */
     handle_click(allow_reclick=false) {
         if (this.clicking) return;
         this.clicking = true;
@@ -457,6 +545,7 @@ export class Map {
                     if (this.active_feature !== null) {
                         if (this.active_feature.type === "vector") {
                             // ignore if the same feature is clicked again
+                            // figure out id vs UID. maybe id not needed...
                             if (
                                 this.active_feature.id === f.id
                                 && this.active_feature.source === f.source
@@ -506,11 +595,17 @@ export class Map {
         }
     }
 
+    /**
+    write image data to the current canvas
+    */
     async render(image_data) {
         this.ctx.putImageData(image_data, 0, 0);
         this.#map.triggerRepaint();
     }
 
+    /**
+    toggle visibility for style layers identified by a substring of their id
+    */
     async set_vector_visibility({
         substring,
         visible,
@@ -525,6 +620,9 @@ export class Map {
         }
     }
 
+    /**
+    set scope to determine which map features are interactable
+    */
     set_click_scope(substring) {
         this.click_scope = substring;
         this.handle_click();
