@@ -394,9 +394,11 @@ def req_wind_vecs(region:str, itime:str):
             status_code=400,
             detail=f"Invalid init time:{itime}"
             )
-    wlocs = zgrp[f"/regions/r{region}/wind_points"][:,2:]
+    wlocs = zgrp[f"/regions/r{region}/wind_points"][:,-2:]
+    zlvls = zgrp[f"/regions/r{region}/wind_points"][:,2]
     out = {
         "locs":wlocs.tolist(),
+        "zlvls":zlvls.tolist(),
         "vecs":{},
         }
     for wvk in meta_gefs["labels"]["wind_vecs"]:

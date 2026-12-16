@@ -358,6 +358,7 @@ export class Map {
                     source: name,
                     paint: l.paint,
                     layout: l?.layout ?? {},
+                    ...(l?.filter && {filter: l.filter}),
                 }, cur_anchor);
                 cur_anchor = `${name}_layer-${l.name}`;
             }

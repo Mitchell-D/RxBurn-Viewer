@@ -39,6 +39,7 @@ const state = {
         region_menu_button:"dd_button_region_name",
         itime_menu_container:"menu_container_itime",
         feat_menu:"menu_container_feat",
+        windvec_menu:"menu_container_windvec",
         metric_menu_value:"menu_container_metric_value",
         metric_menu_spread:"menu_container_metric_spread",
         cmap_dropdown:"dd_cmap_name",
@@ -72,6 +73,7 @@ const state = {
         metric:"mean",
         itime:null,
         vtime:null,
+        windvec:"none",
         //vix:null,
         vix:0,
         cmin:null, // minimum value bound for color map
@@ -212,6 +214,7 @@ let RASTER_BUFFER = null;
 let BUFFER_SLIDER = null;
 let MAP_REGION = null; // region map form
 let PLOT_STATS = null;
+let MENU_WINDVEC = null;
 
 function fmt_date_string(dstr) {
     const s = `${dstr.slice(0,4)}-${dstr.slice(4,6)}-${dstr.slice(6,8)}`;
@@ -427,6 +430,7 @@ function ensure_windvec_sources() {
 function format_windvec_timesteps(raw_json) {
     const nbins = raw_json["nbins"];
     const locs = raw_json["locs"];
+    const zlvls = raw_json["zlvls"];
     const wv = {"windvec10m":[], "windvec80m":[]};
     for (let tix = 0 ; tix < raw_json["vecs"]["wdir10m"].length ; tix++) {
         wv["windvec10m"].push({
@@ -441,6 +445,7 @@ function format_windvec_timesteps(raw_json) {
                     UID:`wv10m_${lix}_${tix}`,
                     id:`wv10m_${lix}_${tix}`,
                     dir:raw_json["vecs"]["wdir10m"][tix][lix] * nbins,
+                    zlvl:zlvls[lix],
                 },
             })),
         });
@@ -456,10 +461,12 @@ function format_windvec_timesteps(raw_json) {
                     UID:`wv80m_${lix}_${tix}`,
                     id:`wv80m_${lix}_${tix}`,
                     dir:raw_json["vecs"]["wdir80m"][tix][lix] * nbins,
+                    zlvl:zlvls[lix],
                 },
             })),
         });
     }
+    console.log(wv);
     return wv;
 }
 
@@ -621,6 +628,21 @@ const menu_forms_initialized = Promise.all([dom_ready, meta_loaded])
             class_inactive:"btn-secondary",
         });
 
+        MENU_WINDVEC = new Menu({
+            container_id:state.dom.windvec_menu,
+            button_template_id:state.dom.tpl_menu_button,
+            labels:["none", "windvec10m", "windvec80m"],
+            defaults:"none",
+            initial_conditions:[],
+            long_labels:{
+                "none":"None",
+                "windvec10m":"10m Winds",
+                "windvec10m":"80m Winds",
+            },
+            class_active:"btn-primary",
+            class_inactive:"btn-secondary",
+        });
+
         MENU_REGION.subscribe((new_region) => {
             // awkward way of handling loading new selected vector groups
             // when the region changes
@@ -669,6 +691,11 @@ const menu_forms_initialized = Promise.all([dom_ready, meta_loaded])
             state.sel.itime = new_itime;
             update_wind_vecs();
             console.log("new itime", new_itime);
+        });
+
+        MENU_WINDVEC.subscribe((new_wv) => {
+            state.sel.windvec = new_wv;
+            console.log("new windvec", new_wv);
         });
     });
 

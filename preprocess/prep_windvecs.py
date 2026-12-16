@@ -57,8 +57,13 @@ if __name__=="__main__":
     out_zarr_path = Path("data/store/rxburn_new.zarr")
     zgrp = zarr.open(out_zarr_path, mode="a")
 
-    overwrite = True
-    point_fraction = 1/10
+    overwrite = False
+    #point_fraction = 1/10
+    point_fractions = [
+        (7, 1/5),
+        (5, 1/2),
+        (3, 1/2),
+        ]
     seed = 200007221750
 
     wspd_wdir_feats = [
@@ -84,6 +89,28 @@ if __name__=="__main__":
             lat = zgrp[f"/regions/{rk}/latitude"][...]
             lon = zgrp[f"/regions/{rk}/longitude"][...]
             m_valid = zgrp[f"/regions/{rk}/m_valid"][...]
+            zoom_levels = np.full(m_valid.shape, -1, np.int16)
+
+            m_cur = m_valid.copy()
+            m_any = np.full(m_valid.shape, False)
+            for i,(zl,frac) in enumerate(point_fractions):
+                ix_sel = sparse_sample(m_cur, frac, seed)
+                if i == 0:
+                    plats = lat[ix_sel[...,0],ix_sel[...,1]][...,None]
+                    plons = lon[ix_sel[...,0],ix_sel[...,1]][...,None]
+                    m_any[ix_sel[...,0],ix_sel[...,1]] = True
+                zoom_levels[ix_sel[...,0],ix_sel[...,1]] = zl
+                m_cur = np.full(m_valid.shape, False)
+                m_cur[ix_sel[...,0],ix_sel[...,1]] = True
+
+            wpoints = np.concatenate([
+                np.argwhere(m_any),
+                zoom_levels[m_any][...,None],
+                lat[m_any][...,None],
+                lon[m_any][...,None],
+                ], axis=-1)
+
+            '''
             ix_sel = sparse_sample(m_valid, point_fraction, seed)
             plats = lat[ix_sel[...,0],ix_sel[...,1]][...,None]
             plons = lon[ix_sel[...,0],ix_sel[...,1]][...,None]
@@ -92,12 +119,12 @@ if __name__=="__main__":
                 plats.astype(np.float64),
                 plons.astype(np.float64),
                 ], axis=-1)
+            '''
 
             zgrp[f"/regions/{rk}"].create_array("wind_points", data=wpoints)
             new_wind_ixs = True
-        else:
-            ix_sel = zgrp[f"/regions/{rk}/wind_points"][...][:2].astype(int)
 
+        ix_sel = zgrp[f"/regions/{rk}/wind_points"][...,:2].astype(int)
 
         for dstr in zgrp[f"/regions/{rk}/runs"].keys():
             zrun = zgrp[f"/regions/{rk}/runs/{dstr}"]
