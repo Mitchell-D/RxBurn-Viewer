@@ -62,7 +62,7 @@ if __name__=="__main__":
 
     load_meta = True
     load_cmaps = True
-    load_vectors = False
+    load_vectors = True
 
     if load_meta:
         rconf = {}

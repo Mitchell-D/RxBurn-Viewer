@@ -121,3 +121,8 @@ svg path {
     background-color:#f2b280;
     color:black;
 }
+
+.cur-line {
+    stroke:white;
+    opacity:.5;
+}

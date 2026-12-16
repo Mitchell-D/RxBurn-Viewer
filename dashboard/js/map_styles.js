@@ -49,6 +49,11 @@ export const map_anchors = [
         layout: { visibility: "none" },
     },
     {
+        id:"counties-anchor",
+        type:"background",
+        layout:{visibility:"none"},
+    },
+    {
         id: "places-anchor",
         type: "background",
         layout: { visibility: "none" },
@@ -74,6 +79,7 @@ export const vector_anchors = {
     states:"states-anchor",
     rivers:"rivers-anchor",
     forests:"forests-anchor",
+    counties:"counties-anchor",
     roads:"roads-anchor",
     places:"places-anchor",
     windvec:"windvec-anchor",
@@ -101,6 +107,34 @@ export const vector_styles = {
                 "line-color":"#d0d0d1",
                 "line-opacity":1,
                 "line-width":3,
+            },
+        },
+        {
+            name:"fill",
+            type:"fill",
+            paint:{
+                "fill-color": "#f0d099",
+                "fill-opacity": 0.0 // invisible but clickable
+            },
+        },
+    ],
+    counties:[
+        {
+            name:"core",
+            type:"line",
+            paint:{
+                "line-color":"#3f4245",
+                "line-opacity":.3,
+                "line-width":.75,
+            },
+        },
+        {
+            name:"case",
+            type:"line",
+            paint:{
+                "line-color":"#d0d0d1",
+                "line-opacity":.3,
+                "line-width":1.25,
             },
         },
         {

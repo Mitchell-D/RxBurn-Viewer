@@ -16,3 +16,7 @@ footer {
 .navbar-brand {
     color:white;
 }
+.cur-line {
+    stroke:black;
+    opacity:.5;
+}

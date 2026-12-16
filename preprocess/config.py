@@ -21,7 +21,9 @@ cfg_gefs = {
             "p90-10",
             "p75-25",
             ],
-        "vgroups":["states", "forests", "places", "roads", "rivers"],
+        "vgroups":[
+            "states", "counties", "forests", "places", "roads", "rivers"
+            ],
         "wind_vecs":["wdir10m", "wdir80m"],
         },
     ## labels that may be extracted, but are not presented to the frontend
@@ -564,6 +566,7 @@ cfg_gefs = {
 
     "vector_toggle_state":{
         "states":True,
+        "counties":True,
         "forests":False,
         "roads":False,
         "places":False,
@@ -619,6 +622,7 @@ cfg_gefs_backend = {
         "rivers":["name", "scalerank", "min_zoom", "strokeweig"],
         #"roads":["JURISNAME", "ROADNUM", "LANES"],
         "roads":["FULLNAME"],
+        "counties":["NAME"],
         },
     ## region map form value outside of any polygon boundary
     "region_map_form_fill_val":255,
