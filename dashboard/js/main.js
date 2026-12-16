@@ -55,6 +55,11 @@ const state = {
         fig_stats_label_variable:"fig_stats_label_variable",
         fig_stats_label_location:"fig_stats_label_location",
 
+        buffer_button_prev:"buffer_button_prev",
+        buffer_button_next:"buffer_button_next",
+        buffer_button_toggle:"buffer_button_toggle",
+        buffer_input_framedelay:"buffer_input_framedelay",
+
         cmap_slider_container_id:"cmap_slider_row",
         threshold_slider_container_id:"threshold_slider_row",
 
@@ -73,7 +78,7 @@ const state = {
         metric:"mean",
         itime:null,
         vtime:null,
-        windvec:"none",
+        windvec:"windvec10m",
         //vix:null,
         vix:0,
         cmin:null, // minimum value bound for color map
@@ -346,6 +351,12 @@ const vtimes_loaded = fetch(state.urls.vtimes)
             container_id:state.dom.buffer_slider_container,
             template_id:state.dom.tpl_buffer_slider,
             subscription_cooldown:state.render_cooldown_ms,
+            playback_forms:{
+                btn_prev:state.dom.buffer_button_prev,
+                btn_next:state.dom.buffer_button_next,
+                btn_toggle:state.dom.buffer_button_toggle,
+                input_delay:state.dom.buffer_input_framedelay,
+            },
         });
         // make sure the selected itime is defined before proceeding
         await meta_loaded;
@@ -525,8 +536,15 @@ async function update_wind_vecs() {
             data:wv["windvec80m"][state.sel.vix],
         }),
     ]);
-    console.log(state.sel.vix, wv["windvec10m"][state.sel.vix]);
+
+    for (const s of ["windvec10m", "windvec80m"]) {
+        MAP.set_vector_visibility({
+            substring:s,
+            visible:state.sel.windvec === s,
+        });
+    }
 }
+
 
 async function set_current_winds() {
     const k = `/${state.sel.region}/${state.sel.itime}`
@@ -632,12 +650,12 @@ const menu_forms_initialized = Promise.all([dom_ready, meta_loaded])
             container_id:state.dom.windvec_menu,
             button_template_id:state.dom.tpl_menu_button,
             labels:["none", "windvec10m", "windvec80m"],
-            defaults:"none",
+            defaults:state.sel.windvec,
             initial_conditions:[],
             long_labels:{
                 "none":"None",
                 "windvec10m":"10m Winds",
-                "windvec10m":"80m Winds",
+                "windvec80m":"80m Winds",
             },
             class_active:"btn-primary",
             class_inactive:"btn-secondary",
@@ -696,6 +714,15 @@ const menu_forms_initialized = Promise.all([dom_ready, meta_loaded])
         MENU_WINDVEC.subscribe((new_wv) => {
             state.sel.windvec = new_wv;
             console.log("new windvec", new_wv);
+
+            if (MAP !== null) {
+                for (const s of ["windvec10m", "windvec80m"]) {
+                    MAP.set_vector_visibility({
+                        substring:s,
+                        visible:new_wv === s,
+                    });
+                }
+            }
         });
     });
 
@@ -964,10 +991,6 @@ const vectors_requestable = Promise.all([map_started, meta_loaded])
         }
     });
 */
-
-const wind_vecs_ready = Promise.all([map_started, meta_loaded])
-    .then(() => {
-    });
 
 function update_active_array() {
     // de-activate BUFFER_SLIDER as long as array or mask requests are

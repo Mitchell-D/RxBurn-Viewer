@@ -240,8 +240,9 @@ export const vector_styles = {
             layout:{
                 "text-field":"{NAME}",
                 "text-font":["Open Sans Bold"],
-                "text-size":9,
+                "text-size":8,
                 "text-anchor":"top",
+                "text-allow-overlap":true,
             },
         },
         {

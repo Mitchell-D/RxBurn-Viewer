@@ -3,6 +3,7 @@ export class BufferSlider {
         container_id,
         template_id,
         subscription_cooldown, // ms between subscription updates
+        playback_forms=null,
     }) {
         this.container = document.getElementById(container_id);
         this.template = document.getElementById(template_id);
@@ -18,7 +19,54 @@ export class BufferSlider {
         this.fill = null;
         this.dragging = null;
         this.active = false;
+
+        this.playback = false;
+        this.pb_btn_prv = null;
+        this.pb_btn_tgl = null;
+        this.pb_btn_nxt = null;
+        this.pb_loop_handle = null;
+        this.pb_input_delay = null;
+        this.pb_delay = null;
+        if (playback_forms !== null) {
+            const req = ["btn_prev", "btn_next", "btn_toggle", "input_delay"];
+            const missing = req.filter(k => !(k in playback_forms));
+            if (missing.length > 0) {
+                throw new Error(
+                    `Missing required playback ids: ${missing.join(", ")}`
+                );
+            }
+            this.playback = true;
+            this.pb_btn_prv = document.getElementById(playback_forms.btn_prev);
+            this.pb_btn_nxt = document.getElementById(playback_forms.btn_next);
+            this.pb_btn_tgl = document.getElementById(
+                playback_forms.btn_toggle
+            );
+            this.pb_input_delay = document.getElementById(
+                playback_forms.input_delay
+            );
+            this.pb_btn_nxt.addEventListener("click", () => {
+                this.step();
+            });
+            this.pb_btn_prv.addEventListener("click", () => {
+                this.step(-1);
+            });
+            this.pb_input_delay.addEventListener("change", () => {
+                if (this.pb_loop_handle !== null) {
+                    this.toggle_pb_loop();
+                    this.toggle_pb_loop();
+                }
+            });
+            this.pb_btn_tgl.addEventListener("click", () => {
+                this.toggle_pb_loop();
+            });
+        }
         this._build();
+    }
+
+    step(increment=1) {
+        const new_ix = (this.cur_ix + increment + this.keys.length)
+            % this.keys.length;
+        this.set_position(this.keys[new_ix]);
     }
 
     _build() {
@@ -70,6 +118,20 @@ export class BufferSlider {
         frac = Math.max(0, Math.min(1, frac));
         const ix = Math.round(frac * (this.keys.length - 1));
         this.set_position(this.keys[ix]);
+    }
+
+    toggle_pb_loop() {
+        if (!this.playback) return;
+        if (this.pb_loop_handle !== null) {
+            clearInterval(this.pb_loop_handle);
+            this.pb_loop_handle = null;
+        } else {
+            this.pb_loop_handle = setInterval(
+                () => this.step(),
+                this.pb_input_delay.value
+            );
+            this.step();
+        }
     }
 
     update(new_keys) {

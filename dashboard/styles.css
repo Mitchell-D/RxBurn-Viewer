@@ -304,3 +304,14 @@ body {
     padding-left:1em;
     padding-right:1em;
 }
+
+.buffer-button {
+    border-color:#de8d6f;
+    background-color:#9e5b29;
+    height:30px;
+    color:white;
+}
+
+.form-label {
+    color:white;
+}

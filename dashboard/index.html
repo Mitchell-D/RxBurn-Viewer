@@ -167,6 +167,33 @@
                 <h6 id="main_label_active" class="text-center"></h6>
               </div>
               -->
+
+              <div class="row justify-content-center" id="buffer_playback_forms">
+                <div class="col-3"></div>
+                <div class="col-6 align-self-center">
+                  <div class="row justify-content-center">
+                    <button data-placement="left" class="btn m-1 buffer-button w-25" id="buffer_button_prev" aria-label="back">
+                      <span class="fa-solid fa-chevron-left fa-xs buffer-fa-span"></span>
+                    </button>
+                    <button class="btn m-1 buffer-button w-25" id="buffer_button_toggle" aria-label="toggle_playback">
+                      <span class="fa-solid fa-play fa-xs buffer-fa-span"></span>
+                      <span class="fa-solid fa-pause fa-xs buffer-fa-span"></span>
+                    </button>
+                    <button data-placement="left" class="btn m-1 buffer-button w-25" id="buffer_button_next" aria-label="forward">
+                      <span class="fa-solid fa-chevron-right fa-xs buffer-fa-span"></span>
+                    </button>
+                  </div>
+                </div>
+                <div class="col-3">
+                  <div class="row" style="display:none;">
+                    <label for="buffer_input_framedelay" class="form-label" id="buffer_label_framedelay">Delay (ms)</label>
+                  </div>
+                  <div id="input_container_framedelay" class="row" style="display:none;">
+                    <input id="buffer_input_framedelay" class="text-center form-control" type="number" step=10 min=20 value=130 max=500></input>
+                  </div>
+                </div>
+              </div>
+
               <div class="row justify-content-center">
                 <div id="main_container_buffer_slider" class="buffer-slider-container"></div>
               </div>
