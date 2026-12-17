@@ -173,12 +173,13 @@ def acquire_gefs_forecast(zarr_path, region_key, date):
 if __name__=="__main__":
     data_dir = Path("data")
     #src_dir = data_dir.joinpath("source/gefs")
-    zarr_out_path = data_dir.joinpath("store/rxburn_new.zarr")
+    #zarr_out_path = data_dir.joinpath("store/rxburn_new.zarr")
+    zarr_out_path = data_dir.joinpath("store/rxburn.zarr")
 
     ## If True, completely overwrite any existing ensemble runs by init time.
     ## Coordinate and attribute data is always overwritten, so if appending
     ## with overwrite_existing=False, make sure they still apply.
-    overwrite_existing = True
+    overwrite_existing = False
 
     ## If True, delete existing init times from the zarr store if they fall
     ## outside the ingest_init_date_range

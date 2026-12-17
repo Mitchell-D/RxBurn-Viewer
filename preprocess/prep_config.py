@@ -38,6 +38,8 @@ def get_cmaps(cmap_list, cmap_resolution, use_cmasher=False):
                     colors=ccmc["colors"],
                     name=cml,
                     )
+            elif ccmc["type"] == "segmented":
+                cm = pltc.LinearSegmentedColormap.from_list(cml, ccmc["nodes"])
             else:
                 raise ValueError("unrecognized custom cmap type:",ccmc["type"])
         else:
@@ -55,7 +57,8 @@ def get_cmaps(cmap_list, cmap_resolution, use_cmasher=False):
     return cmap_arrays,cmap_slices
 
 if __name__=="__main__":
-    out_zarr_path = Path("data/store/rxburn_new.zarr")
+    #out_zarr_path = Path("data/store/rxburn_new.zarr")
+    out_zarr_path = Path("data/store/rxburn.zarr")
     zgrp = zarr.open(out_zarr_path, mode="a")
     vec_dir = Path("data/vector")
     domains_geojson = vec_dir.joinpath("usfs_domains.geojson")

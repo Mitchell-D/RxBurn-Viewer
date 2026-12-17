@@ -30,7 +30,8 @@ def poly_to_pixels(polys, width, height, lon_range, lat_range, fill_val,
 
 if __name__=="__main__":
     regions_geojson = Path("data/vector/usfs_domains.geojson")
-    zarr_out_path = Path("data/store/rxburn_new.zarr")
+    #zarr_out_path = Path("data/store/rxburn_new.zarr")
+    zarr_out_path = Path("data/store/rxburn.zarr")
     scale = 10 ## points per degree
     #border_color = np.asarray([[[10, 163, 86, 255]]]) ## RGBA
     border_color = np.asarray([[[158, 91, 41, 255]]]) ## RGBA

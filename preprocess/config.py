@@ -190,29 +190,29 @@ cfg_gefs = {
     "mask_val":16384,
     "invalid_thresh":1e19,
 
-    ## normalization ruldefault_bounds_cmapes
+    ## default color map settings
     "cmap_default_name":{
         "temp":{
             #"default":"coolwarm",
-            "default":"turbo",
+            "default":"tidbits",
             #"min":"coolwarm",
-            "min":"turbo",
+            "min":"tidbits",
             #"max":"coolwarm",
-            "max":"turbo",
+            "max":"tidbits",
             #"mean":"coolwarm",
-            "mean":"turbo",
+            "mean":"tidbits",
             #"stddev":"coolwarm",
             "stddev":"turbo",
             #"p10":"coolwarm",
-            "p10":"turbo",
+            "p10":"tidbits",
             #"p25":"coolwarm",
-            "p25":"turbo",
+            "p25":"tidbits",
             #"p50":"coolwarm",
-            "p50":"turbo",
+            "p50":"tidbits",
             #"p75":"coolwarm",
-            "p75":"turbo",
+            "p75":"tidbits",
             #"p90":"coolwarm",
-            "p90":"turbo",
+            "p90":"tidbits",
             #"max-min":"coolwarm",
             "max-min":"turbo",
             #"p90-10":"coolwarm",
@@ -328,16 +328,16 @@ cfg_gefs = {
         },
     "cmap_default_bounds":{
         "temp":{
-            "default":(0, 100),
-            "min":(0, 100),
-            "max":(0, 100),
-            "mean":(0, 100),
+            "default":(-40, 140),
+            "min":(-40, 140),
+            "max":(-40, 140),
+            "mean":(-40, 140),
             "stddev":(0, 25),
-            "p10":(0, 100),
-            "p25":(0, 100),
-            "p50":(0, 100),
-            "p75":(0, 100),
-            "p90":(0, 100),
+            "p10":(-40, 140),
+            "p25":(-40, 140),
+            "p50":(-40, 140),
+            "p75":(-40, 140),
+            "p90":(-40, 140),
             "max-min":(0, 40),
             "p90-10":(0, 40),
             "p75-25":(0, 40),
@@ -632,6 +632,7 @@ cfg_gefs_backend = {
 cfg_cmap = {
     "options":[
         "turbo",
+        "tidbits",
         "viridis",
         "viridis_r",
         #"gnuplot",
@@ -661,11 +662,30 @@ cfg_cmap = {
     }
 
 custom_cmaps = {
-    "classic-9":{
-        "type":"listed",
-        "colors":[
-            "#cc0000", "#ff6600", "#ffa000", "#ebeb50", "#8ce48c",
-            "#00ff00", "#00c800", "#00af00", "#009600",
+    "tidbits":{
+        "type":"segmented",
+        "nodes":[
+            (0.000, "#e51c85"), ## -40
+            (.0555, "#cb3189"), ## -30
+            (.1111, "#ce73be"), ## -20
+            (.1666, "#7b3c9e"), ## -10
+            (.2222, "#cbcfec"), ##   0
+            (.2777, "#4949b6"), ##  10
+            (.3333, "#337af2"), ##  20
+            (.3888, "#64f0ff"), ##  30
+            (.3972, "#63e6d9"), ## 31.5
+            (.4028, "#53d28e"), ## 32.5
+            (.4444, "#3bc354"), ##  40
+            (.5000, "#44b221"), ##  50
+            (.5555, "#f0f978"), ##  60
+            (.6111, "#f8ab53"), ##  70
+            (.6666, "#cd2100"), ##  80
+            (.7222, "#9b1f35"), ##  90
+            (.7778, "#db6472"), ## 100
+            (.8333, "#f9b5f4"), ## 110
+            (.8888, "#965cb7"), ## 120
+            (.9444, "#8e1474"), ## 130
+            (1.000, "#7d0f53"), ## 140
             ],
         },
     "classic-5":{

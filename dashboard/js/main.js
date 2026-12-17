@@ -112,8 +112,7 @@ const state = {
         region_map_borders:"api/regionmap/borders",
         pixel:"api/gefs/pixel",
         plots:"api/plots",
-        wind_vec_img_10m:"images/wind_vec_10m.png",
-        wind_vec_img_80m:"images/wind_vec_80m.png",
+        wind_barb_img:"images/wind_barb_{spd}.png"
     },
     labels:{
         regions:null,
@@ -399,18 +398,14 @@ const map_started = Promise.all([dom_ready, meta_loaded])
             raster_width:state.regions[state.sel.region]["width"],
             raster_height:state.regions[state.sel.region]["height"],
         });
-        Promise.all([
-            MAP.register_image({
-                name:"img_windvec_10m",
-                image_url:state.urls.wind_vec_img_10m,
-            }),
-            MAP.register_image({
-                name:"img_windvec_80m",
-                image_url:state.urls.wind_vec_img_80m,
-            }),
-        ]).then(() => {
-            update_wind_vecs();
-        });
+        const wind_barb_reqs = [];
+        for (let i = 0; i <= 150 ; i = i + 5) {
+            wind_barb_reqs.push(MAP.register_image({
+                name:`img_windbarb_${i}`,
+                image_url:state.urls.wind_barb_img.replace("{spd}", i),
+            }));
+        }
+        Promise.all(wind_barb_reqs).then(() => { update_wind_vecs(); });
     });
 
 let windvec_sources_ready = null;
@@ -439,11 +434,12 @@ function ensure_windvec_sources() {
 }
 
 function format_windvec_timesteps(raw_json) {
-    const nbins = raw_json["nbins"];
+    //const nbins = raw_json["nbins"];
     const locs = raw_json["locs"];
     const zlvls = raw_json["zlvls"];
     const wv = {"windvec10m":[], "windvec80m":[]};
-    for (let tix = 0 ; tix < raw_json["vecs"]["wdir10m"].length ; tix++) {
+    console.log(raw_json);
+    for (let tix = 0 ; tix < raw_json["wdir"]["wdir10m"].length ; tix++) {
         wv["windvec10m"].push({
             type:"FeatureCollection",
             features:locs.map((pt,lix) => ({
@@ -455,7 +451,9 @@ function format_windvec_timesteps(raw_json) {
                 properties:{
                     UID:`wv10m_${lix}_${tix}`,
                     id:`wv10m_${lix}_${tix}`,
-                    dir:raw_json["vecs"]["wdir10m"][tix][lix] * nbins,
+                    //dir:raw_json["wdir"]["wdir10m"][tix][lix] * nbins,
+                    dir:raw_json["wdir"]["wdir10m"][tix][lix],
+                    spd:raw_json["wspd"]["wspd10m"][tix][lix],
                     zlvl:zlvls[lix],
                 },
             })),
@@ -471,7 +469,9 @@ function format_windvec_timesteps(raw_json) {
                 properties:{
                     UID:`wv80m_${lix}_${tix}`,
                     id:`wv80m_${lix}_${tix}`,
-                    dir:raw_json["vecs"]["wdir80m"][tix][lix] * nbins,
+                    //dir:raw_json["wdir"]["wdir80m"][tix][lix] * nbins,
+                    dir:raw_json["wdir"]["wdir80m"][tix][lix],
+                    spd:raw_json["wspd"]["wspd80m"][tix][lix],
                     zlvl:zlvls[lix],
                 },
             })),
@@ -548,6 +548,9 @@ async function update_wind_vecs() {
 
 async function set_current_winds() {
     const k = `/${state.sel.region}/${state.sel.itime}`
+    if (state.wind_vecs[k] === undefined) {
+        return;
+    }
     const wv = await state.wind_vecs[k];
     if (`/${state.sel.region}/${state.sel.itime}` !== k) return;
     await Promise.all([

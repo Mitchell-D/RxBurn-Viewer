@@ -399,12 +399,17 @@ def req_wind_vecs(region:str, itime:str):
     out = {
         "locs":wlocs.tolist(),
         "zlvls":zlvls.tolist(),
-        "vecs":{},
+        "wdir":{},
+        "wspd":{},
         }
-    for wvk in meta_gefs["labels"]["wind_vecs"]:
-        x = zgrp[f"/regions/r{region}/runs/{itime}/wind_vecs/{wvk}"][...]
-        out["vecs"][wvk] = np.argmax(x, axis=0).tolist()
-    out["nbins"] = x.shape[0]
+    for wdk in ["wdir10m", "wdir80m"]:
+        x = zgrp[f"/regions/r{region}/runs/{itime}/wind_vecs/{wdk}"][...]
+        #out["wdir"][wvk] = np.argmax(x, axis=0).tolist()
+        out["wdir"][wdk] = x.tolist()
+    #out["nbins"] = x.shape[0]
+    for wsk in ["wspd10m", "wspd80m"]:
+        x = zgrp[f"/regions/r{region}/runs/{itime}/wind_vecs/{wsk}"][...]
+        out["wspd"][wsk] = x.tolist()
     return out
 
 @app.get("/gefs/pixel/{region}/{feat}/{itime}/{pxy}/{pxx}")
