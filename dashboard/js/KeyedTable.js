@@ -2,9 +2,11 @@ export class KeyedTable {
     constructor({
         table_id, // string <table> element id
         header_labels, // 4-element array of string header labels
+        decimal_precision=2,
     }) {
         this.table = document.getElementById(table_id)
         this.header_labels = header_labels;
+        this.dprec = decimal_precision;
 
         if (!(this.table instanceof HTMLTableElement)) {
             throw new Error("table_id must be a <table> element");
@@ -22,6 +24,16 @@ export class KeyedTable {
         }
     }
 
+    _decimal_trunc(num) {
+        const str = num.toString();
+        const dotIndex = str.indexOf('.');
+
+        if (dotIndex === -1) return num;
+
+        const end = this.dprec === 0 ? dotIndex : dotIndex + this.dprec + 1;
+        return Number(str.slice(0, end));
+    }
+
     // add or update a row based on the key
     update_row({
         key, // string keys for [feat, metric]
@@ -30,8 +42,8 @@ export class KeyedTable {
     }) {
         this.validate_key(key);
 
-        min = Number(min);
-        max = Number(max);
+        min = this._decimal_trunc(Number(min));
+        max = this._decimal_trunc(Number(max));
 
         if (!Number.isFinite(min) || !Number.isFinite(max)) {
             throw new Error("min and max must be numbers.");
@@ -142,11 +154,13 @@ export class KeyedTable {
         // Minimum input.
         const min_cell = tr.insertCell();
         const min_input = this._create_number_input(min);
+        min_input.classList.add("table-input-min");
         min_cell.appendChild(min_input);
 
         // Maximum input.
         const max_cell = tr.insertCell();
         const max_input = this._create_number_input(max);
+        max_input.classList.add("table-input-max");
         max_cell.appendChild(max_input);
 
         // Delete button.
@@ -155,6 +169,7 @@ export class KeyedTable {
 
         delete_button.type = "button";
         delete_button.textContent = "x";
+        delete_button.classList.add("table-button-delete");
 
         delete_cell.appendChild(delete_button);
 

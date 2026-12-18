@@ -156,16 +156,16 @@ body {
 #mask_threshold_table th {
     padding-left:.4em;
     padding-right:.4em;
-}
-#mask_threshold_table button {
-    width:100%;
+    text-align:center;
+    width:20%;
 }
 #mask_threshold_table td {
     padding-left:.4em;
     padding-right:.4em;
+    text-align:center;
 }
 #mask_threshold_table input {
-    width:100%;
+    width:80%;
 }
 
 #main_container_buffer_slider {
@@ -314,4 +314,20 @@ body {
 
 .form-label {
     color:white;
+}
+
+#main_container_vector_toggle {
+    display:grid;
+}
+
+#dd_cmap_name {
+    height:256px;
+    overflow:scroll;
+}
+
+.table-button-delete {
+    border-radius:50%;
+    width:24px;
+    height:24px;
+    border:none;
 }

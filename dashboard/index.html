@@ -24,13 +24,13 @@
   </head>
   <body class="d-flex flex-column min-vh-100">
     <header class="navbar sticky-top flex-md-nowrap p-0 shadow">
-      <div class="col-5">
-        <a class="navbar-brand text-wrap col-md-4 col-lg-2 me-0 px-3" href="#">RxBurn Ensemble Forecast Dashboard</a>
+      <div class="col-3">
       </div>
-      <div class="col-2 text-center">
-          <h4 style="color:#c23232;">EXPERIMENTAL</h4>
+      <div class="col-6 text-center">
+          <a class="navbar-brand text-wrap col-md-4 col-lg-2 me-0 px-3" href="#">RxBurn Ensemble Forecast Dashboard</a>
+          <h4 style="color:#c23232;">(EXPERIMENTAL)</h4>
       </div>
-      <div class="col-5 text-end">
+      <div class="col-3 text-end">
         <button class="btn btn-primary menu-button" id="color_mode_button" mode="dark">
           Use Light Mode
         </button>
@@ -61,7 +61,7 @@
             <div class="col menu-button-column">
               <hr class="menu-rule"/>
               <div class="row justify-content-center">
-                <p class="menu-section-title">Data Feature</p>
+                <p class="menu-section-title">Data Variable</p>
               </div>
               <div class="row">
                 <div class="col" id="menu_container_feat"></div>
@@ -100,17 +100,19 @@
             </div>
           </div>
 
+          <!--
           <div class="row" id="menu_windvec_row">
             <div class="col menu-button-column">
               <hr class="menu-rule"/>
               <div class="row justify-content-center">
-                <p class="menu-section-title">Wind Vectors</p>
+                <p class="menu-section-title">Wind Barbs</p>
               </div>
               <div class="row">
                 <div class="col" id="menu_container_windvec"></div>
               </div>
             </div>
           </div>
+          -->
 
           <!--
           <div class="row" id="menu_pgroup_row">
@@ -197,9 +199,85 @@
               <div class="row justify-content-center">
                 <div id="main_container_buffer_slider" class="buffer-slider-container"></div>
               </div>
+
+              <div class="d-flex justify-content-center gap-4">
+
+                <div class="dropup">
+                  <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside" id="button_wind_barbs">
+                    Wind Barbs
+                  </button>
+                  <div class="dropdown-menu">
+                    <div class="justify-content-center" id="menu_container_windvec" ></div>
+                  </div>
+                </div>
+
+                <div class="dropup">
+                  <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside" id="button_cmap_settings">
+                    Color Settings
+                  </button>
+                  <div class="dropdown-menu p-3" aria-labelledby="cmap_dropup_toggle" id="cmap_dropup_container">
+
+                    <div class="row dropdown mb-3 text-center">
+                      <h5>Select Color Map</h5>
+                      <button class="btn btn-primary dropdown-toggle dropdown-button menu-button" type="button" id="dd_button_cmap" data-bs-toggle="dropdown" aria-expanded="false"></button>
+                      <ul id="dd_cmap_name" class="dropdown-menu" aria-labelledby="dd_button_cmap"></ul>
+                    </div>
+
+                    <div class="row mb-3 text-center" id="cmap_slider_row">
+                      <h5 style="margin-bottom:0rem;">Normalization Bounds</h5>
+                      <div class="slider-container">
+                        <div class="row" style="display:none;">
+                          <div class="col-md-6 text-center slider-label-container">
+                              Min: <span class="slider-label slider-label-min"></span>
+                          </div>
+                          <div class="col-md-6 text-center slider-label-container">
+                              Max: <span class="slider-label slider-label-max"></span>
+                          </div>
+                        </div>
+
+                        <div class="row">
+                          <div class="slider-track">
+                            <div class="slider-range"></div>
+                            <div class="slider-handle slider-handle-min"></div>
+                            <div class="slider-handle slider-handle-max"></div>
+                          </div>
+                        </div>
+
+                        <div class="row mt-2">
+                          <div class="col-md-6 bounds-input-container">
+                            <label for="slider-input-min" style="display:none;">Value Min</label>
+                            <input id="slider-input-min" class="slider-input-min form-control form-control-sm w-75 mx-auto" />
+                          </div>
+                          <div class="col-md-6 bounds-input-container">
+                            <label for="slider-input-max" style="display:none;">Value Max</label>
+                            <input id="slider-input-max" class="slider-input-max form-control form-control-sm w-75 mx-auto" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="dropup">
+                  <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside" id="button_map_feats">
+                    Map Features
+                  </button>
+                  <div class="dropdown-menu">
+                    <div class="justify-content-center" id="main_container_vector_toggle" ></div>
+                  </div>
+                </div>
+
+              </div>
+
+
+              <!--
               <div class="row justify-content-center">
                 <div class="row d-flex justify-content-center" id="main_container_vector_toggle" ></div>
               </div>
+              -->
+
+
+
             </div>
           </div>
           <!--<div class="row" id="fig_daily_container"></div>-->
@@ -216,56 +294,11 @@
           </div>
           <div class="row" id="fig_stats_container"></div>
 
-          <div class="row" id="menu_cmap_row">
-            <div class="col-md-12 menu-button-column">
-              <div class="row justify-content-center">
-                <p class="menu-section-title">Color Map + Bounds</p>
-              </div>
-
-              <div class="row dropdown">
-                <button class="btn btn-primary dropdown-toggle dropdown-button menu-button" type="button" id="dd_button_cmap" data-bs-toggle="dropdown" aria-expanded="false">
-                </button>
-                <ul id="dd_cmap_name" class="dropdown-menu" aria-labelledby="dd_button_cmap_name"></ul>
-              </div>
-
-              <div class="row" id="cmap_slider_row">
-                <div class="slider-container">
-                  <div class="row" style="display:none;">
-                    <div class="col-md-6 text-center slider-label-container">
-                        Min: <span class="slider-label slider-label-min"></span>
-                    </div>
-                    <div class="col-md-6 text-center slider-label-container">
-                        Max: <span class="slider-label slider-label-max"></span>
-                    </div>
-                  </div>
-
-                  <div class="row">
-                    <div class="slider-track">
-                      <div class="slider-range"></div>
-                      <div class="slider-handle slider-handle-min"></div>
-                      <div class="slider-handle slider-handle-max"></div>
-                    </div>
-                  </div>
-
-                  <div class="row">
-                    <div class="col-md-6 text-center bounds-input-container">
-                      <label for="slider-input-min" style="display:none;">Value Min</label>
-                      <input class="slider-input-min"></input>
-                    </div>
-                    <div class="col-md-6 text-center bounds-input-container">
-                      <label for="slider-input-max" style="display:none;">Value Max</label>
-                      <input class="slider-input-max"></input>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
           <div class="row" id="menu_threshold_row">
             <hr class="menu-rule"/>
             <div class="col-md-12 menu-button-column">
               <div class="row justify-content-center">
-                <p class="menu-section-title">Variable Mask Threshold</p>
+                <p class="menu-section-title">Current Mask Threshold</p>
               </div>
               <div class="row">
                 <button id="button_update_mask" class="btn btn-primary menu-button" type="button">

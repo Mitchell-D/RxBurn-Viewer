@@ -163,8 +163,8 @@ def parse_gefs_windvecs(
 
             ## new method; average vector among ensembles (no bins)
             xd_rad = np.deg2rad(xd)
-            x = xs * np.sin(xd_rad)
-            y = xs * np.cos(xd_rad)
+            x = xs * np.cos(xd_rad)
+            y = xs * np.sin(xd_rad)
             x_mean = np.average(x, axis=0)
             y_mean = np.average(y, axis=0)
             xs_mean = np.hypot(x_mean, y_mean)

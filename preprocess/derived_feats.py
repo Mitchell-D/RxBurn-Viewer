@@ -22,11 +22,11 @@ derived_feats = {
         ],
     "wdir10m":[
         ("wind_u_10m", "wind_v_10m"),
-        lambda a,b:np.rad2deg(np.arctan2(a,b)) % 360,
+        lambda a,b:(np.rad2deg(np.arctan2(a,b)) + 180) % 360,
         ],
     "wdir80m":[
         ("wind_u_80m", "wind_v_80m"),
-        lambda a,b:np.rad2deg(np.arctan2(a,b)) % 360,
+        lambda a,b:(np.rad2deg(np.arctan2(a,b)) + 180) % 360,
         ],
     "gust":[ ## convert m/s to mph
         ("wind_gust_surface",),

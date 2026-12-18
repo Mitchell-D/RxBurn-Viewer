@@ -69,6 +69,9 @@ const state = {
         tpl_menu_dropdown:"dropdown_temp",
         tpl_buffer_slider:"buffer_slider_template",
         tpl_toggle_button:"toggle_button_template",
+
+        button_cmap_settings:"button_cmap_settings",
+        button_map_feats:"button_map_feats",
         //pgroup_menu:"menu_container_pgroup",
         //date_picker:"buffer_date_range",
     },
@@ -166,10 +169,10 @@ const state = {
     map_bounds_buffer:[6, 6],
 
     mask_table_header_labels:[
-        "Feature",
+        "Variable",
         "Metric",
-        "Minimum",
-        "Maximum",
+        "Min",
+        "Max",
         "Delete",
     ],
 

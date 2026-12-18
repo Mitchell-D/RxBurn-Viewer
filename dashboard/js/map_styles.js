@@ -223,7 +223,13 @@ export const vector_styles = {
             layout:{
                 //"icon-image":"img_windvec_10m",
                 "icon-image":["concat", "img_windbarb_", ["get", "spd"]],
-                "icon-rotate":["get", "dir"],
+                //"icon-rotate":["get", "dir"],
+                "icon-rotate":[
+                    "case",
+                    ["!=", ["get", "spd"], 0],
+                    ["get", "dir"],
+                    0,
+                ],
                 "icon-allow-overlap":true,
                 //"icon-size":.5,
                 "icon-size":[
@@ -247,7 +253,12 @@ export const vector_styles = {
             layout:{
                 //"icon-image":"img_windvec_80m",
                 "icon-image":["concat", "img_windbarb_", ["get", "spd"]],
-                "icon-rotate":["get", "dir"],
+                "icon-rotate":[
+                    "case",
+                    ["!=", ["get", "spd"], 0],
+                    ["get", "dir"],
+                    0,
+                ],
                 "icon-allow-overlap":true,
                 //"icon-size":.5,
                 "icon-size":[

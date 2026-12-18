@@ -126,3 +126,18 @@ svg path {
     stroke:white;
     opacity:.5;
 }
+
+#cmap_dropup_container {
+    width:256px;
+}
+#cmap_dropup_container p {
+    color:black;
+}
+
+#cmap_slider_row div {
+    color:black;
+}
+
+.table-button-delete {
+    background-color:var(--border-color);
+}

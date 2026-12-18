@@ -141,32 +141,54 @@ def acquire_gefs_forecast(zarr_path, region_key, date):
         else:
             v = sub[fmap_r.get(fk)].to_numpy()
         tmp[...,m_valid] = v[...,ixmap[0],ixmap[1]]
-        tmp_min = np.amin(tmp, axis=0)
-        tmp_max = np.amax(tmp, axis=0)
-        tmp_mean = np.average(tmp, axis=0)
-        tmp_stddev = np.std(tmp, axis=0)
-        tmp_p10,tmp_p25,tmp_p50,tmp_p75,tmp_p90 = np.split(
-            np.percentile(tmp, [10,25,50,75,90], method="linear", axis=0),
-            5,
-            axis=0,
-            )
-        tmp_max_min = tmp_max - tmp_min
-        tmp_p90_p10 = tmp_p90 - tmp_p10
-        tmp_p75_p25 = tmp_p75 - tmp_p25
-        print(dstr, fk, np.nanmin(tmp_min), np.nanmax(tmp_max))
+
+        if fk in cfg_gefs_backend["angular_variables"]:
+            tmp_rad = np.deg2rad(tmp)
+            ## radial mean
+            C = np.mean(np.cos(tmp_rad), axis=0)
+            S = np.mean(np.sin(tmp_rad), axis=0)
+            tmp_mean = np.rad2deg(np.arctan2(S, C)) % 360
+            R = np.sqrt(C**2 + S**2)
+            R_floatsafe = np.clip(R, np.finfo(float).tiny, 1.0)
+            ## circular standard deviation
+            tmp_stddev = np.rad2deg(np.sqrt(-2 * np.log(R_floatsafe)))
+            ## deviation from mean
+            devs = ((tmp - tmp_mean + 180) % 360) - 180
+            ## percentiles based on deviation from mean
+            percs = np.percentile(
+                devs, [0,10,25,50,75,90,100], method="linear", axis=0,
+                )
+            dmin,d10,d25,_,d75,d90,dmax = percs
+            tmp_max_min = dmax - dmin
+            tmp_p90_p10 = d90 - d10
+            tmp_p75_p25 = d75 - d25
+            percs = (tmp_mean + percs) % 360
+            tmp_min,tmp_p10,tmp_p25,tmp_p50,tmp_p75,tmp_p90,tmp_max = percs
+
+        else:
+            tmp_mean = np.average(tmp, axis=0)
+            tmp_stddev = np.std(tmp, axis=0)
+            percs = np.percentile(
+                tmp, [0,10,25,50,75,90,100], method="linear", axis=0
+                )
+            tmp_min,tmp_p10,tmp_p25,tmp_p50,tmp_p75,tmp_p90,tmp_max = percs
+            tmp_max_min = tmp_max - tmp_min
+            tmp_p90_p10 = tmp_p90 - tmp_p10
+            tmp_p75_p25 = tmp_p75 - tmp_p25
+
         zgrp["spatial"][fix,...] = np.stack([
             rescale(tmp_min, fk, "min"),
             rescale(tmp_max, fk, "max"),
             rescale(tmp_mean, fk, "mean"),
             rescale(tmp_stddev, fk, "stddev"),
-            rescale(tmp_p10[0], fk, "p10"),
-            rescale(tmp_p25[0], fk, "p25"),
-            rescale(tmp_p50[0], fk, "p50"),
-            rescale(tmp_p75[0], fk, "p75"),
-            rescale(tmp_p90[0], fk, "p90"),
+            rescale(tmp_p10, fk, "p10"),
+            rescale(tmp_p25, fk, "p25"),
+            rescale(tmp_p50, fk, "p50"),
+            rescale(tmp_p75, fk, "p75"),
+            rescale(tmp_p90, fk, "p90"),
             rescale(tmp_max_min, fk, "max-min"),
-            rescale(tmp_p90_p10[0], fk, "p90-10"),
-            rescale(tmp_p75_p25[0], fk, "p75-25"),
+            rescale(tmp_p90_p10, fk, "p90-10"),
+            rescale(tmp_p75_p25, fk, "p75-25"),
             ], axis=0)
         zgrp["temporal"][fix,...] = rescale(tmp, fk, "default")
 
@@ -179,7 +201,7 @@ if __name__=="__main__":
     ## If True, completely overwrite any existing ensemble runs by init time.
     ## Coordinate and attribute data is always overwritten, so if appending
     ## with overwrite_existing=False, make sure they still apply.
-    overwrite_existing = False
+    overwrite_existing = True
 
     ## If True, delete existing init times from the zarr store if they fall
     ## outside the ingest_init_date_range
@@ -191,7 +213,7 @@ if __name__=="__main__":
         date.today()
         ]
 
-    nworkers = 8
+    nworkers = 10
 
     """ -----( GEFS ingest pipeline )----- """
 
