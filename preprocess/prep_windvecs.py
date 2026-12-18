@@ -163,12 +163,12 @@ def parse_gefs_windvecs(
 
             ## new method; average vector among ensembles (no bins)
             xd_rad = np.deg2rad(xd)
-            x = xs * np.cos(xd_rad)
-            y = xs * np.sin(xd_rad)
+            x = -1 * xs * np.sin(xd_rad)
+            y = -1 * xs * np.cos(xd_rad)
             x_mean = np.average(x, axis=0)
             y_mean = np.average(y, axis=0)
             xs_mean = np.hypot(x_mean, y_mean)
-            xd_mean = np.rad2deg(np.arctan2(x_mean, y_mean)) % 360
+            xd_mean = np.rad2deg(np.arctan2(-1 * x_mean, -1 * y_mean)) % 360
             ## conver to kt binned into intervals of 5
             #xs_mean = np.floor(xs_mean / 5 / 1.151).astype(int) * 5
             xs_median = np.floor(
